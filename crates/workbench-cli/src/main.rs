@@ -41,6 +41,8 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
+    /// Validate the selected TOML file without starting a compositor session.
+    Validate,
     /// List configured workbenches.
     List,
     /// Show one workbench recipe.
@@ -92,6 +94,20 @@ async fn main() -> Result<()> {
         Some(Commands::Ui) => launch_ui(false),
         Some(Commands::Quick) => launch_ui(true),
         Some(Commands::Doctor) => doctor(&config_path, cli.socket.as_deref()).await,
+        Some(Commands::Validate) => {
+            // Listing permits a missing file on first run. Explicit validation must not.
+            let config = load_config(&config_path)?;
+            let windows: usize = config
+                .workbench
+                .values()
+                .map(|recipe| recipe.windows.len())
+                .sum();
+            println!(
+                "Valid configuration: {} workbench(es), {windows} window(s)",
+                config.workbench.len()
+            );
+            Ok(())
+        }
         Some(Commands::List) => {
             let config = load_config_for_cli(&config_path)?;
             for (key, recipe) in config.workbench {

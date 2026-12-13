@@ -187,6 +187,14 @@ output_fallback = "focused"
 
 In v0.1 one logical workbench is one Niri workspace, so its tiling windows cannot be split across multiple outputs.
 
+## Validate without a compositor
+
+`niri-workbench validate --config examples/web-development.toml` checks the file,
+reports recipe and window counts, and exits without connecting to a Niri socket
+or starting any applications. Unlike first-run listing, a missing file is an
+error. Fractional sizes such as `"33.33%"` and `"0.25%"` survive TOML export;
+pixel sizes still use `"300px"`.
+
 ## Commands
 
 ```text

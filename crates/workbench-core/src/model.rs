@@ -126,7 +126,11 @@ impl FromStr for Size {
             if !value.is_finite() || value <= 0.0 || value > 100.0 {
                 return Err("percentage must be > 0 and <= 100");
             }
-            return Ok(Self::Percent(value / 100.0));
+            let ratio = value / 100.0;
+            if ratio == 0.0 {
+                return Err("percentage is too small to represent");
+            }
+            return Ok(Self::Percent(ratio));
         }
         let raw = raw.strip_suffix("px").unwrap_or(raw).trim();
         let value: i32 = raw.parse().map_err(|_| "invalid pixel value")?;
@@ -152,6 +156,19 @@ impl Serialize for Size {
     where
         S: serde::Serializer,
     {
+        match *self {
+            Size::Percent(ratio) if !(ratio > 0.0 && ratio <= 1.0) => {
+                return Err(serde::ser::Error::custom(
+                    "invalid percentage for saved layout",
+                ));
+            }
+            Size::Pixels(px) if px <= 0 => {
+                return Err(serde::ser::Error::custom(
+                    "invalid pixel size for saved layout",
+                ));
+            }
+            _ => {}
+        }
         serializer.serialize_str(&self.to_string())
     }
 }
@@ -159,7 +176,16 @@ impl Serialize for Size {
 impl fmt::Display for Size {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Size::Percent(v) => write!(f, "{}%", (v * 100.0).round()),
+            Size::Percent(v) => {
+                let percent = v * 100.0;
+                let rounded = percent.round();
+                // Suppress only machine rounding near whole percentages.
+                if rounded > 0.0 && (percent - rounded).abs() <= 2.0 * f64::EPSILON * percent {
+                    write!(f, "{rounded}%")
+                } else {
+                    write!(f, "{percent}%")
+                }
+            }
             Size::Pixels(v) => write!(f, "{v}px"),
         }
     }

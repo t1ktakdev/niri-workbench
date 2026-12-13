@@ -5,6 +5,11 @@ All notable changes to this project are documented here.
 The format is based on Keep a Changelog. The project does not promise a stable
 configuration or library API before 1.0.
 
+## [0.2.2] - Unreleased
+
+- Preserve fractional widths and heights when saving layouts; reject unrepresentable sizes.
+- Add an offline `validate` command that requires a readable, valid configuration.
+
 ## [0.2.1] - 2026-09-20
 
 ### Fixed
